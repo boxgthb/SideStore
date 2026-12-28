@@ -1,0 +1,33 @@
+workflows:
+  sidestore-ipa:
+    name: SideStore IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      xcode: latest
+
+    scripts:
+      - name: Show toolchain
+        script: |
+          sw_vers
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Initialize submodules
+        script: |
+          git submodule update --init --recursive
+
+      - name: Install build dependencies
+        script: |
+          brew list ldid >/dev/null 2>&1 || brew install ldid
+          brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
+
+      - name: Build SideStore IPA
+        script: |
+          python3 scripts/ci/workflow.py build
+
+    artifacts:
+      - SideStore.ipa
+      - SideStore.dSYMs.zip
+      - build/logs/**/*.log
