@@ -12,13 +12,15 @@ if [[ ! -d "$IDEVICE_DIR/ffi" ]]; then
   exit 1
 fi
 
-if ! command -v rustup >/dev/null 2>&1; then
-  if ! command -v rustup-init >/dev/null 2>&1; then
-    brew install rustup-init
-  fi
-  rustup-init -y --no-modify-path
-fi
 export PATH="$HOME/.cargo/bin:$PATH"
+if ! command -v rustup >/dev/null 2>&1; then
+  brew install rustup
+  export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
+fi
+if ! command -v rustup >/dev/null 2>&1; then
+  echo "rustup is not available on PATH after Homebrew installation" >&2
+  exit 127
+fi
 
 if ! rustup toolchain list | grep -q '^stable'; then
   rustup toolchain install stable --profile minimal
