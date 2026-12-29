@@ -51,8 +51,8 @@ public final class IdeviceGateway: BaseDeviceGateway, DeviceGatewayAPI, @uncheck
             return true
         }
         if changed {
-            debugLog("[IdeviceGateway] direct-local Lockdown mode set to \(enabled); invalidating cached connections")
-            invalidateConnection()
+            // Selection is per-call; invalidation could free an in-flight RPPairing adapter.
+            debugLog("[IdeviceGateway] direct-local Lockdown mode set to \(enabled)")
         }
     }
 
