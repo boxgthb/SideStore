@@ -33,7 +33,6 @@ rustup target add \
   aarch64-apple-tvos-sim \
   aarch64-apple-darwin \
   x86_64-apple-ios \
-  x86_64-apple-tvos \
   x86_64-apple-darwin
 
 cd "$IDEVICE_DIR/ffi"
@@ -57,9 +56,6 @@ cargo build --release --target aarch64-apple-darwin
 BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$(xcrun --sdk iphonesimulator --show-sdk-path)" \
   cargo build --release --target x86_64-apple-ios
 
-BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$(xcrun --sdk appletvsimulator --show-sdk-path)" \
-  cargo build --release --target x86_64-apple-tvos
-
 cargo build --release --target x86_64-apple-darwin
 
 cd "$IDEVICE_DIR"
@@ -70,10 +66,8 @@ lipo -create \
   target/aarch64-apple-ios-sim/release/libidevice_ffi.a \
   target/x86_64-apple-ios/release/libidevice_ffi.a \
   -output swift/libs/idevice-ios-sim.a
-lipo -create \
-  target/aarch64-apple-tvos-sim/release/libidevice_ffi.a \
-  target/x86_64-apple-tvos/release/libidevice_ffi.a \
-  -output swift/libs/idevice-tvos-sim.a
+# Stable Rust has no prebuilt x86_64-apple-tvos target; retain the arm64 tvOS Simulator slice.
+cp target/aarch64-apple-tvos-sim/release/libidevice_ffi.a swift/libs/idevice-tvos-sim.a
 lipo -create \
   target/aarch64-apple-darwin/release/libidevice_ffi.a \
   target/x86_64-apple-darwin/release/libidevice_ffi.a \
