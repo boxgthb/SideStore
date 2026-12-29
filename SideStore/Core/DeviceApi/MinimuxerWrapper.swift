@@ -170,9 +170,14 @@ func bindConnectionConfig() async {
         setTunnelIfaceSubnetMask: { value in Task { @MainActor in config.tunnelIfaceSubnetMask = value } },
         getRemoteServerIp: { config.remoteServerIp },
         setRemoteReachable: { value in Task { @MainActor in config.remoteReachable = value } },
+        setDirectLocalIp: { value in Task { @MainActor in config.directLocalIp = value } },
+        setDirectLocalReachable: { value in Task { @MainActor in config.directLocalReachable = value } },
         getOverrideTunnelPeerIp: { config.overrideTunnelPeerIp },
         setOverrideTunnelPeerReachable: { value in Task { @MainActor in config.overrideTunnelPeerReachable = value } },
-        getConnectionMode: { config.useLocalVPN ? .localVPN : .remoteServer },
+        getConnectionMode: {
+            if config.useDirectLocal { return .directLocal }
+            return config.useLocalVPN ? .localVPN : .remoteServer
+        },
         resolveServicePort: { failed in
             guard UserDefaults.standard.isAutoRetryRemotePairingPortEnabled else {
                 return failed

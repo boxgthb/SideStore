@@ -57,7 +57,9 @@ struct AnimatedCheckmarkView: View {
 struct ConnectionConfigView: View {
     @Environment(\.presentationMode) var presentationMode
     @ObservedObject private var config = ConnectionConfig.shared
-    @State private var draftUseLocalVPN: Bool = ConnectionConfig.shared.useLocalVPN
+    @State private var draftConnectionMode: DeviceConnectionMode = ConnectionConfig.shared.useDirectLocal
+        ? .directLocal
+        : (ConnectionConfig.shared.useLocalVPN ? .localVPN : .remoteServer)
     @State private var draftOverrideTunnelPeerIp: String = ConnectionConfig.shared.overrideTunnelPeerIp
     @State private var draftRemoteServerIp: String = ConnectionConfig.shared.remoteServerIp
     @State private var draftRemotePairingPortOverride: String = ""
@@ -73,10 +75,14 @@ struct ConnectionConfigView: View {
         ZStack {
             List {
                 Section {
-                    Toggle("Use Local VPN", isOn: $draftUseLocalVPN)
+                    Picker("Connection Mode", selection: $draftConnectionMode) {
+                        Text("Local VPN").tag(DeviceConnectionMode.localVPN)
+                        Text("Direct Local").tag(DeviceConnectionMode.directLocal)
+                        Text("Remote Endpoint").tag(DeviceConnectionMode.remoteServer)
+                    }
                 }
 
-                if draftUseLocalVPN {
+                if draftConnectionMode == .localVPN {
                     Section(header: Text("Auto Discovered from network")) {
                         Group {
                             networkConfigRow(label: "Tunnel IP", text: Binding<String?>(get: { config.formattedTunnelIface }, set: { _ in }), editable: false)
@@ -126,7 +132,7 @@ struct ConnectionConfigView: View {
                             Text("'Device IP' and 'RemotePair Port' are optional and if specified should match exactly as in the target VPN's config or Leave empty to prefer auto-discovery/default port \(String(AppConstants.Minimuxer.remotePairingPort)).")
                         }
                     }
-                } else {
+                } else if draftConnectionMode == .remoteServer {
                     Section {
                         networkConfigRow(
                             label: "Device IP",
@@ -154,6 +160,22 @@ struct ConnectionConfigView: View {
                             Text("Note: ")
                             Text("'Device IP' is mandatory. 'RemotePair Port' is optional (prefers auto-discovery or default \(String(AppConstants.Minimuxer.remotePairingPort)).")
                         }
+                    }
+                } else {
+                    Section {
+                        networkConfigRow(
+                            label: "Local IPv4",
+                            text: Binding<String?>(get: { config.directLocalIp }, set: { _ in }),
+                            editable: false
+                        )
+                        networkConfigRow(
+                            label: "Status",
+                            text: Binding<String?>(get: { config.directLocalReachable ? "Connected" : "Searching" }, set: { _ in }),
+                            editable: false,
+                            textColor: config.directLocalReachable ? .green : .secondary
+                        )
+                    } header: {
+                        Text("Direct Local")
                     }
                 }
 
@@ -187,7 +209,7 @@ struct ConnectionConfigView: View {
             }
             .disabled(showConfirmDialog)
             .onAppear {
-                draftUseLocalVPN = config.useLocalVPN
+                draftConnectionMode = config.useDirectLocal ? .directLocal : (config.useLocalVPN ? .localVPN : .remoteServer)
                 draftOverrideTunnelPeerIp = config.overrideTunnelPeerIp
                 draftRemoteServerIp = config.remoteServerIp
                 let portOverride = UserDefaults.standard.remotePairingPortOverride
@@ -268,7 +290,17 @@ struct ConnectionConfigView: View {
     private func validateInputs() -> String? {
         let acceptIPv6 = UserDefaults.standard.acceptIPv6ConnectionConfig
 
-        if draftUseLocalVPN {
+        if draftConnectionMode == .directLocal {
+            guard #available(iOS 26.4, *) else {
+                return "Direct Local requires iOS 26.4+."
+            }
+            guard minimuxer.gateway.supportsDirectLocalLockdown else {
+                return "Direct Local requires the IDevice backend."
+            }
+            guard minimuxer.gateway.pairingFileType == .lockdown else {
+                return "Direct Local requires Classic pairing; RPPairing is not supported."
+            }
+        } else if draftConnectionMode == .localVPN {
             let overridePeer = draftOverrideTunnelPeerIp.trimmingCharacters(in: .whitespacesAndNewlines)
             if !overridePeer.isEmpty && isIPv6Address(overridePeer) {
                 guard acceptIPv6 else {
@@ -326,7 +358,8 @@ struct ConnectionConfigView: View {
             self.showValidationErrorAlert = true
             return
         }
-        config.useLocalVPN = draftUseLocalVPN
+        config.useDirectLocal = draftConnectionMode == .directLocal
+        config.useLocalVPN = draftConnectionMode == .localVPN
         config.overrideTunnelPeerIp = draftOverrideTunnelPeerIp
         config.remoteServerIp = draftRemoteServerIp
         config.wireguardServerHost = draftWireGuardServerHost.trimmingCharacters(in: .whitespaces)

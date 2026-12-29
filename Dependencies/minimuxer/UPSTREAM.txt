@@ -1,0 +1,3 @@
+Repository: https://github.com/SideStore/minimuxer
+Base commit: f7799c48a95a09ec4c94a8df58b0a55e0d8bb2bb
+Integration: vendored into SideStore so direct-local transport changes can ship from this fork.

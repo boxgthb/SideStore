@@ -1,0 +1,4 @@
+Repository: https://github.com/SideStore/idevice
+Base commit: 3e55c8486b2057e40c1f74aaaa1155c82341cf76
+Local integration commit: 1b1d8f7c6692a47df5a33a8996de9d1b41d73bf9
+Integration: direct-local Classic Lockdown TCP provider using dual-stack IPv6, IPv4-mapped destination, and IPV6_BOUND_IF=lo0.

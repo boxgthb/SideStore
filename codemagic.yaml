@@ -23,6 +23,10 @@ workflows:
           brew list ldid >/dev/null 2>&1 || brew install ldid
           brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
 
+      - name: Build direct-local IDevice XCFramework
+        script: |
+          bash scripts/ci/build_idevice_xcframework.sh
+
       - name: Build SideStore IPA
         script: |
           python3 scripts/ci/workflow.py build
